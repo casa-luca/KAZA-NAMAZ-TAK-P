@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Kaza Namazı">
+<title>Kaza Namazı Takip</title>
+<style>
+:root {
+  --bg: #f5f4f0;
+  --surface: #ffffff;
+  --surface2: #eeede8;
+  --border: rgba(0,0,0,0.08);
+  --border2: rgba(0,0,0,0.13);
+  --text: #1a1917;
+  --text2: #6b6a65;
+  --text3: #9b9a96;
+  --green: #1a9b72;
+  --green-bg: #e5f5ee;
+  --green-txt: #0d6b4f;
+  --coral: #d85a30;
+  --coral-bg: #faeee8;
+  --coral-txt: #9a3d1e;
+  --amber: #c07800;
+  --amber-bg: #fff4db;
+  --r: 14px;
+  --rl: 18px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #131314;
+    --surface: #1e1e20;
+    --surface2: #272729;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.13);
+    --text: #f0efe9;
+    --text2: #a09f9a;
+    --text3: #5e5d59;
+    --green: #28c98a;
+    --green-bg: #0a2e1e;
+    --green-txt: #4de0a8;
+    --coral: #f07050;
+    --coral-bg: #301508;
+    --coral-txt: #f5a080;
+    --amber: #e0a020;
+    --amber-bg: #2a1e00;
+  }
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; background: var(--bg); color: var(--text); font-family: -apple-system, 'SF Pro Display', BlinkMacSystemFont, sans-serif; overscroll-behavior: none; }
+
+/* NAV TABS */
+.tabs { position: fixed; bottom: 0; left: 0; right: 0; background: var(--surface); border-top: 1px solid var(--border); display: flex; z-index: 100; padding-bottom: env(safe-area-inset-bottom); }
+.tab { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 10px 0 8px; cursor: pointer; color: var(--text3); font-size: 10px; gap: 3px; transition: color 0.15s; border: none; background: none; }
+.tab.active { color: var(--green); }
+.tab-icon { font-size: 22px; line-height: 1; }
+
+/* PAGES */
+.page { display: none; flex-direction: column; min-height: 100vh; padding-bottom: calc(70px + env(safe-area-inset-bottom)); }
+.page.active { display: flex; }
+
+/* TOP BAR */
+.topbar { padding: 16px 16px 12px; padding-top: calc(16px + env(safe-area-inset-top)); background: var(--surface); border-bottom: 1px solid var(--border); }
+.topbar h1 { font-size: 22px; font-weight: 700; }
+.topbar .sub { font-size: 12px; color: var(--text3); margin-top: 3px; }
+
+/* SCROLL AREA */
+.scroll { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+
+/* CARDS */
+.card { background: var(--surface); border-radius: var(--rl); border: 1px solid var(--border); overflow: hidden; }
+.card-header { padding: 13px 16px; background: var(--surface2); border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+.card-header-title { font-size: 14px; font-weight: 600; }
+.card-header-sub { font-size: 12px; color: var(--text3); }
+
+/* STATS */
+.stats-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.stat { background: var(--surface); border-radius: var(--r); border: 1px solid var(--border); padding: 14px; text-align: center; }
+.stat-lbl { font-size: 11px; color: var(--text3); margin-bottom: 5px; }
+.stat-val { font-size: 24px; font-weight: 700; }
+.stat-val.g { color: var(--green); }
+.stat-val.r { color: var(--coral); }
+
+/* PROGRESS */
+.progress-card { background: var(--surface); border-radius: var(--rl); border: 1px solid var(--border); padding: 16px; }
+.prog-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; }
+.prog-pct { font-size: 28px; font-weight: 700; color: var(--green); }
+.prog-sub { font-size: 12px; color: var(--text3); }
+.bar-bg { background: var(--surface2); border-radius: 8px; height: 12px; overflow: hidden; }
+.bar-fill { height: 12px; border-radius: 8px; background: linear-gradient(90deg, var(--green), #30d8a0); transition: width 0.6s ease; }
+.prog-row { display: flex; justify-content: space-between; margin-top: 8px; font-size: 12px; color: var(--text3); }
+
+/* TODAY VAKITS */
+.vakit-row { display: flex; align-items: center; padding: 15px 16px; border-bottom: 1px solid var(--border); transition: background 0.12s; cursor: pointer; user-select: none; -webkit-user-select: none; }
+.vakit-row:last-child { border-bottom: none; }
+.vakit-row.done { background: var(--green-bg); }
+.vakit-row:active { background: var(--surface2); }
+.vakit-row.done:active { background: var(--green-bg); opacity: 0.85; }
+.v-icon { font-size: 26px; width: 40px; flex-shrink: 0; }
+.v-info { flex: 1; }
+.v-name { font-size: 16px; font-weight: 500; }
+.v-status { font-size: 12px; color: var(--text3); margin-top: 2px; }
+.v-status.done { color: var(--green-txt); }
+.v-check { width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--border2); display: flex; align-items: center; justify-content: center; font-size: 18px; color: transparent; flex-shrink: 0; transition: all 0.15s; }
+.vakit-row.done .v-check { background: var(--green); border-color: var(--green); color: #fff; }
+
+/* BIG ACTION BUTTON */
+.big-btn { width: 100%; padding: 16px; border-radius: var(--rl); border: none; font-size: 16px; font-weight: 600; cursor: pointer; transition: opacity 0.15s, transform 0.1s; }
+.big-btn:active { transform: scale(0.98); opacity: 0.88; }
+.big-btn.green { background: var(--green); color: #fff; }
+.big-btn.outline { background: var(--surface); border: 1px solid var(--border2); color: var(--text); }
+
+/* VAKITLER OZET */
+.v-summary-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.v-sum { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 10px 4px; text-align: center; }
+.v-sum-icon { font-size: 16px; }
+.v-sum-name { font-size: 10px; color: var(--text3); margin: 2px 0; }
+.v-sum-num { font-size: 15px; font-weight: 700; }
+.v-sum-kal { font-size: 9px; color: var(--text3); margin-top: 2px; }
+.v-sum-kal.done { color: var(--green); }
+
+/* BULK PANEL */
+.bulk-panel { background: var(--surface); border-radius: var(--rl); border: 1px solid var(--border); overflow: hidden; }
+.bulk-opt { display: flex; align-items: center; padding: 15px 16px; border-bottom: 1px solid var(--border); cursor: pointer; gap: 14px; }
+.bulk-opt:last-child { border-bottom: none; }
+.bulk-opt:active { background: var(--surface2); }
+.bulk-opt-icon { font-size: 22px; width: 36px; text-align: center; }
+.bulk-opt-info .b-title { font-size: 15px; font-weight: 500; }
+.bulk-opt-info .b-sub { font-size: 12px; color: var(--text3); margin-top: 2px; }
+.bulk-custom { background: var(--surface2); padding: 16px; display: none; }
+.bulk-custom.open { display: block; }
+.field { margin-bottom: 12px; }
+.field label { font-size: 13px; color: var(--text2); display: block; margin-bottom: 6px; }
+.field select, .field input { width: 100%; padding: 12px; border-radius: var(--r); border: 1px solid var(--border2); background: var(--surface); color: var(--text); font-size: 15px; outline: none; -webkit-appearance: none; appearance: none; }
+
+/* CALENDAR */
+.cal-nav { display: flex; align-items: center; }
+.cal-nav-btn { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--border2); background: var(--surface); color: var(--text); font-size: 18px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.cal-nav-btn:active { background: var(--surface2); }
+.cal-title { flex: 1; text-align: center; font-size: 15px; font-weight: 600; }
+.cal-legend { display: flex; gap: 12px; padding: 8px 14px; font-size: 11px; color: var(--text3); border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+.leg { display: flex; align-items: center; gap: 5px; }
+.leg-dot { width: 9px; height: 9px; border-radius: 50%; }
+.cal-days-header { display: grid; grid-template-columns: repeat(7,1fr); border-bottom: 1px solid var(--border); }
+.cal-dh { text-align: center; padding: 6px 2px; font-size: 11px; color: var(--text3); font-weight: 600; }
+.cal-grid { display: grid; grid-template-columns: repeat(7,1fr); }
+.cal-cell { min-height: 50px; border-bottom: 1px solid var(--border); border-right: 1px solid var(--border); padding: 4px 3px; cursor: pointer; position: relative; }
+.cal-cell:nth-child(7n) { border-right: none; }
+.cal-cell.empty { background: var(--bg); cursor: default; }
+.cal-cell.is-today { background: var(--green-bg); }
+.cal-cell.full { background: var(--green-bg); }
+.cal-cell.partial { background: var(--amber-bg); }
+.cal-cell.future { opacity: 0.3; cursor: default; pointer-events: none; }
+.cal-cell:active:not(.empty):not(.future) { opacity: 0.7; }
+.cell-num { font-size: 11px; font-weight: 500; color: var(--text2); }
+.cell-dots { display: flex; gap: 2px; flex-wrap: wrap; margin-top: 3px; }
+.cdot { width: 6px; height: 6px; border-radius: 50%; background: var(--border2); }
+.cdot.on { background: var(--green); }
+.cell-today-mark { position: absolute; top: 3px; right: 3px; width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
+
+/* LOG */
+.log-row { display: flex; align-items: center; padding: 13px 16px; border-bottom: 1px solid var(--border); gap: 12px; }
+.log-row:last-child { border-bottom: none; }
+.log-date { flex: 1; }
+.log-date-main { font-size: 14px; font-weight: 500; }
+.log-date-day { font-size: 11px; color: var(--text3); margin-top: 2px; }
+.log-dots { display: flex; gap: 3px; }
+.ldot { width: 8px; height: 8px; border-radius: 50%; background: var(--border2); }
+.ldot.on { background: var(--green); }
+.log-badge { padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; min-width: 36px; text-align: center; }
+.log-badge.full { background: var(--green-bg); color: var(--green-txt); }
+.log-badge.part { background: var(--amber-bg); color: var(--amber); }
+.log-badge.none { background: var(--surface2); color: var(--text3); }
+
+/* SETTINGS / RESET */
+.settings-row { display: flex; align-items: center; padding: 15px 16px; border-bottom: 1px solid var(--border); gap: 14px; cursor: pointer; }
+.settings-row:last-child { border-bottom: none; }
+.settings-row:active { background: var(--surface2); }
+.sr-icon { font-size: 22px; width: 36px; text-align: center; }
+.sr-info .sr-title { font-size: 15px; font-weight: 500; }
+.sr-info .sr-sub { font-size: 12px; color: var(--text3); margin-top: 2px; }
+.sr-arrow { color: var(--text3); font-size: 16px; }
+
+/* TOAST */
+.toast { position: fixed; bottom: calc(80px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%) translateY(20px); background: rgba(20,20,20,0.92); color: #fff; padding: 11px 22px; border-radius: 30px; font-size: 13px; font-weight: 500; z-index: 999; opacity: 0; transition: all 0.25s; pointer-events: none; white-space: nowrap; backdrop-filter: blur(6px); }
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* BADGE */
+.badge { display: inline-block; padding: 2px 8px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+.badge.g { background: var(--green-bg); color: var(--green-txt); }
+.badge.today { background: var(--green); color: #fff; }
+
+/* MODAL */
+.modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 200; display: flex; align-items: flex-end; opacity: 0; pointer-events: none; transition: opacity 0.2s; backdrop-filter: blur(2px); }
+.modal-overlay.open { opacity: 1; pointer-events: all; }
+.modal-sheet { background: var(--surface); border-radius: 20px 20px 0 0; width: 100%; padding: 20px 16px; padding-bottom: calc(20px + env(safe-area-inset-bottom)); transform: translateY(100%); transition: transform 0.3s ease; }
+.modal-overlay.open .modal-sheet { transform: translateY(0); }
+.modal-handle { width: 40px; height: 4px; background: var(--border2); border-radius: 4px; margin: 0 auto 16px; }
+.modal-title { font-size: 17px; font-weight: 700; margin-bottom: 16px; text-align: center; }
+.modal-field { margin-bottom: 14px; }
+.modal-field label { font-size: 13px; color: var(--text2); display: block; margin-bottom: 6px; }
+.modal-field select, .modal-field input { width: 100%; padding: 13px; border-radius: var(--r); border: 1px solid var(--border2); background: var(--surface2); color: var(--text); font-size: 16px; outline: none; -webkit-appearance: none; }
+.modal-btns { display: flex; gap: 10px; margin-top: 16px; }
+.modal-btns button { flex: 1; padding: 14px; border-radius: var(--r); border: 1px solid var(--border2); font-size: 15px; font-weight: 600; cursor: pointer; }
+.modal-btns .ok { background: var(--green); border-color: var(--green); color: #fff; }
+.modal-btns .cancel { background: var(--surface2); color: var(--text); }
+</style>
+</head>
+<body>
+
+<!-- PAGE: ANA SAYFA -->
+<div class="page active" id="page-home">
+  <div class="topbar">
+    <div class="h1" style="font-size:22px;font-weight:700">🕌 Kaza Namazı</div>
+    <div class="sub">17.05.1990 · Farz başlangıcı: 17.05.2005</div>
+  </div>
+  <div class="scroll">
+    <!-- Progress -->
+    <div class="progress-card">
+      <div class="prog-top">
+        <span class="prog-pct" id="h-pct">0%</span>
+        <span class="prog-sub" id="h-sub">— gün</span>
+      </div>
+      <div class="bar-bg"><div class="bar-fill" id="h-bar" style="width:0%"></div></div>
+      <div class="prog-row">
+        <span id="h-left">0 / 0</span>
+        <span id="h-right">Kalan: 0</span>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-row">
+      <div class="stat"><div class="stat-lbl">Toplam farz</div><div class="stat-val" id="h-tot">—</div></div>
+      <div class="stat"><div class="stat-lbl">Kılınan</div><div class="stat-val g" id="h-kil">0</div></div>
+      <div class="stat"><div class="stat-lbl">Kalan</div><div class="stat-val r" id="h-kal">—</div></div>
+      <div class="stat"><div class="stat-lbl">Bugün</div><div class="stat-val" id="h-bugun">0/5</div></div>
+    </div>
+
+    <!-- Bugün -->
+    <div>
+      <div style="font-size:13px;font-weight:600;color:var(--text2);margin-bottom:8px;letter-spacing:.04em;text-transform:uppercase">Bugünün namazları</div>
+      <div class="card" id="today-list"></div>
+    </div>
+
+    <!-- Hızlı buton -->
+    <button class="big-btn green" onclick="tumGunKil()">✅ Bugün 5 vakit kıldım</button>
+
+    <!-- Vakitler özet -->
+    <div>
+      <div style="font-size:13px;font-weight:600;color:var(--text2);margin-bottom:8px;letter-spacing:.04em;text-transform:uppercase">Vakitlere göre toplam</div>
+      <div class="v-summary-grid" id="v-summary"></div>
+    </div>
+  </div>
+</div>
+
+<!-- PAGE: TAKVİM -->
+<div class="page" id="page-cal">
+  <div class="topbar">
+    <div class="h1" style="font-size:22px;font-weight:700">📅 Takvim</div>
+    <div class="sub">Günlere tıkla: 5 vakit işaretle / geri al</div>
+  </div>
+  <div class="scroll" style="padding:0">
+    <div style="padding:14px 16px 0">
+      <div class="card-header" style="background:var(--surface);border-radius:var(--rl);border:1px solid var(--border);margin-bottom:14px">
+        <div class="cal-nav">
+          <button class="cal-nav-btn" onclick="calPrev()">‹</button>
+          <div class="cal-title" id="cal-lbl">—</div>
+          <button class="cal-nav-btn" onclick="calNext()">›</button>
+        </div>
+        <span id="cal-stat" style="font-size:12px;color:var(--text3)"></span>
+      </div>
+    </div>
+    <div class="cal-legend">
+      <div class="leg"><div class="leg-dot" style="background:var(--green)"></div>5/5 kılındı</div>
+      <div class="leg"><div class="leg-dot" style="background:var(--amber)"></div>Kısmen kılındı</div>
+      <div class="leg"><div class="leg-dot" style="background:var(--border2)"></div>Kılınmadı</div>
+    </div>
+    <div class="cal-days-header" id="cal-dh"></div>
+    <div class="cal-grid" id="cal-grid"></div>
+  </div>
+</div>
+
+<!-- PAGE: GEÇMİŞ -->
+<div class="page" id="page-log">
+  <div class="topbar">
+    <div class="h1" style="font-size:22px;font-weight:700">📋 Geçmiş</div>
+    <div class="sub" id="log-sub">Son kayıtlar</div>
+  </div>
+  <div class="scroll" style="padding:0 16px">
+    <div class="card" id="log-list"></div>
+  </div>
+</div>
+
+<!-- PAGE: EKLE -->
+<div class="page" id="page-add">
+  <div class="topbar">
+    <div class="h1" style="font-size:22px;font-weight:700">➕ Toplu Ekle</div>
+    <div class="sub">Geriye dönük namaz ekle</div>
+  </div>
+  <div class="scroll">
+    <div style="font-size:13px;font-weight:600;color:var(--text2);margin-bottom:8px;letter-spacing:.04em;text-transform:uppercase">Hızlı ekle</div>
+    <div class="card">
+      <div class="bulk-opt" onclick="hizliEkle(5)"><div class="bulk-opt-icon">🌟</div><div class="bulk-opt-info"><div class="b-title">5 namaz ekle</div><div class="b-sub">1 günlük tüm vakitler</div></div></div>
+      <div class="bulk-opt" onclick="hizliEkle(35)"><div class="bulk-opt-icon">📆</div><div class="bulk-opt-info"><div class="b-title">35 namaz ekle</div><div class="b-sub">1 haftalık tüm vakitler</div></div></div>
+      <div class="bulk-opt" onclick="hizliEkle(150)"><div class="bulk-opt-icon">🗓️</div><div class="bulk-opt-info"><div class="b-title">150 namaz ekle</div><div class="b-sub">1 aylık tüm vakitler</div></div></div>
+      <div class="bulk-opt" onclick="hizliEkle(1825)"><div class="bulk-opt-icon">🏆</div><div class="bulk-opt-info"><div class="b-title">1825 namaz ekle</div><div class="b-sub">1 yıllık tüm vakitler</div></div></div>
+      <div class="bulk-opt" onclick="openModal()"><div class="bulk-opt-icon">⚙️</div><div class="bulk-opt-info"><div class="b-title">Özel miktar</div><div class="b-sub">Vakit ve sayı seç</div></div></div>
+    </div>
+
+    <div style="font-size:13px;font-weight:600;color:var(--text2);margin:8px 0;letter-spacing:.04em;text-transform:uppercase">İşlemler</div>
+    <div class="card">
+      <div class="settings-row" onclick="sifirla()">
+        <div class="sr-icon">🗑️</div>
+        <div class="sr-info"><div class="sr-title" style="color:var(--coral)">Tüm verileri sıfırla</div><div class="sr-sub">Geri alınamaz</div></div>
+        <div class="sr-arrow">›</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- BOTTOM TABS -->
+<nav class="tabs">
+  <button class="tab active" id="tab-home" onclick="showPage('home')">
+    <span class="tab-icon">🕌</span>
+    <span>Ana Sayfa</span>
+  </button>
+  <button class="tab" id="tab-cal" onclick="showPage('cal')">
+    <span class="tab-icon">📅</span>
+    <span>Takvim</span>
+  </button>
+  <button class="tab" id="tab-log" onclick="showPage('log')">
+    <span class="tab-icon">📋</span>
+    <span>Geçmiş</span>
+  </button>
+  <button class="tab" id="tab-add" onclick="showPage('add')">
+    <span class="tab-icon">➕</span>
+    <span>Ekle</span>
+  </button>
+</nav>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal" onclick="closeModalOutside(event)">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Özel namaz ekle</div>
+    <div class="modal-field">
+      <label>Vakit</label>
+      <select id="m-vakit">
+        <option value="all">Tüm vakitler (eşit dağıt)</option>
+        <option value="0">🌅 Sabah</option>
+        <option value="1">☀️ Öğle</option>
+        <option value="2">🌤️ İkindi</option>
+        <option value="3">🌆 Akşam</option>
+        <option value="4">🌙 Yatsı</option>
+      </select>
+    </div>
+    <div class="modal-field">
+      <label>Namaz sayısı</label>
+      <input type="number" id="m-sayi" min="1" value="100" inputmode="numeric">
+    </div>
+    <div class="modal-btns">
+      <button class="cancel" onclick="closeModal()">İptal</button>
+      <button class="ok" onclick="modalEkle()">Ekle ✓</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+const VAKITLER = ['Sabah','Öğle','İkindi','Akşam','Yatsı'];
+const ICONS = ['🌅','☀️','🌤️','🌆','🌙'];
+const FARZ_START = new Date(2005, 4, 17);
+FARZ_START.setHours(0,0,0,0);
+
+function dateKey(d) {
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function todayKey() { return dateKey(new Date()); }
+function gunSay(a, b) {
+  const x = new Date(a); x.setHours(0,0,0,0);
+  const y = new Date(b); y.setHours(0,0,0,0);
+  return Math.floor((y - x) / 86400000);
+}
+function toplamFarz() {
+  const now = new Date(); now.setHours(0,0,0,0);
+  return (gunSay(FARZ_START, now) + 1) * 5;
+}
+
+function yukle() {
+  try { const r = localStorage.getItem('kaza_v4'); if (r) return JSON.parse(r); } catch(e) {}
+  return { kilinen:[0,0,0,0,0], gunluk:{} };
+}
+function kaydet(d) { try { localStorage.setItem('kaza_v4', JSON.stringify(d)); } catch(e) {} }
+
+let data = yukle();
+
+// Bugünü başlat
+(function() {
+  const k = todayKey();
+  if (!data.gunluk[k]) { data.gunluk[k] = [false,false,false,false,false]; kaydet(data); }
+})();
+
+function toplamKilinen() { return data.kilinen.reduce((a,b)=>a+b,0); }
+
+// PAGE NAV
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  document.getElementById('tab-'+name).classList.add('active');
+  if (name==='cal') renderCalendar();
+  if (name==='log') renderLog();
+}
+
+// TOAST
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._t);
+  t._t = setTimeout(()=>t.classList.remove('show'), 2200);
+}
+
+// RENDER HOME
+function render() {
+  const tot = toplamFarz();
+  const kil = toplamKilinen();
+  const kal = Math.max(0, tot - kil);
+  const pct = tot > 0 ? Math.min(100, Math.round(kil/tot*100)) : 0;
+  const now = new Date();
+  const gun = gunSay(FARZ_START, now) + 1;
+
+  document.getElementById('h-pct').textContent = pct + '%';
+  document.getElementById('h-sub').textContent = gun.toLocaleString('tr-TR') + ' gün geçti';
+  document.getElementById('h-bar').style.width = pct + '%';
+  document.getElementById('h-left').textContent = kil.toLocaleString('tr-TR') + ' / ' + tot.toLocaleString('tr-TR');
+  document.getElementById('h-right').textContent = 'Kalan: ' + kal.toLocaleString('tr-TR');
+  document.getElementById('h-tot').textContent = tot.toLocaleString('tr-TR');
+  document.getElementById('h-kil').textContent = kil.toLocaleString('tr-TR');
+  document.getElementById('h-kal').textContent = kal.toLocaleString('tr-TR');
+
+  const key = todayKey();
+  const bugun = data.gunluk[key] || [false,false,false,false,false];
+  const bugunCnt = bugun.filter(Boolean).length;
+  document.getElementById('h-bugun').textContent = bugunCnt + '/5';
+
+  // Today list
+  const tl = document.getElementById('today-list');
+  tl.innerHTML = '';
+  VAKITLER.forEach((v,i) => {
+    const chk = bugun[i];
+    const div = document.createElement('div');
+    div.className = 'vakit-row' + (chk?' done':'');
+    div.innerHTML = `<div class="v-icon">${ICONS[i]}</div>
+      <div class="v-info">
+        <div class="v-name">${v}</div>
+        <div class="v-status${chk?' done':''}">${chk?'✓ Kılındı':'Kılınmadı'}</div>
+      </div>
+      <div class="v-check">${chk?'✓':''}</div>`;
+    div.onclick = () => toggleVakit(i);
+    tl.appendChild(div);
+  });
+
+  // Vakitler özet
+  const perV = Math.round(tot/5);
+  const vsg = document.getElementById('v-summary');
+  vsg.innerHTML = '';
+  VAKITLER.forEach((v,i) => {
+    const k = data.kilinen[i];
+    const kv = Math.max(0, perV - k);
+    vsg.innerHTML += `<div class="v-sum">
+      <div class="v-sum-icon">${ICONS[i]}</div>
+      <div class="v-sum-name">${v}</div>
+      <div class="v-sum-num">${k.toLocaleString('tr-TR')}</div>
+      <div class="v-sum-kal ${kv===0?'done':''}">${kv===0?'✓ Tam':'−'+kv.toLocaleString('tr-TR')}</div>
+    </div>`;
+  });
+}
+
+function toggleVakit(i) {
+  const key = todayKey();
+  if (!data.gunluk[key]) data.gunluk[key] = [false,false,false,false,false];
+  const prev = data.gunluk[key][i];
+  data.gunluk[key][i] = !prev;
+  data.kilinen[i] = Math.max(0, data.kilinen[i] + (prev?-1:1));
+  kaydet(data);
+  render();
+  toast(prev ? VAKITLER[i]+' geri alındı' : VAKITLER[i]+' namazı kılındı ✓');
+}
+
+function tumGunKil() {
+  const key = todayKey();
+  if (!data.gunluk[key]) data.gunluk[key] = [false,false,false,false,false];
+  let n = 0;
+  VAKITLER.forEach((_,i) => {
+    if (!data.gunluk[key][i]) { data.gunluk[key][i]=true; data.kilinen[i]++; n++; }
+  });
+  kaydet(data);
+  render();
+  toast(n>0 ? `Bugün ${n} vakit işaretlendi ✓` : 'Bugün zaten tümü işaretli');
+}
+
+// BULK
+function hizliEkle(sayi) {
+  const perV = Math.floor(sayi/5);
+  const ex = sayi % 5;
+  VAKITLER.forEach((_,i) => { data.kilinen[i] += perV + (i<ex?1:0); });
+  kaydet(data);
+  render();
+  toast(sayi.toLocaleString('tr-TR') + ' namaz eklendi ✓');
+}
+
+function openModal() { document.getElementById('modal').classList.add('open'); }
+function closeModal() { document.getElementById('modal').classList.remove('open'); }
+function closeModalOutside(e) { if (e.target===document.getElementById('modal')) closeModal(); }
+
+function modalEkle() {
+  const vk = document.getElementById('m-vakit').value;
+  const say = parseInt(document.getElementById('m-sayi').value) || 0;
+  if (say<=0) return;
+  if (vk==='all') {
+    const perV = Math.floor(say/5), ex = say%5;
+    VAKITLER.forEach((_,i) => { data.kilinen[i] += perV+(i<ex?1:0); });
+  } else {
+    data.kilinen[parseInt(vk)] += say;
+  }
+  kaydet(data);
+  render();
+  closeModal();
+  toast(say.toLocaleString('tr-TR') + ' namaz eklendi ✓');
+}
+
+function sifirla() {
+  if (!confirm('Tüm veriler silinecek. Emin misiniz?')) return;
+  data = { kilinen:[0,0,0,0,0], gunluk:{} };
+  data.gunluk[todayKey()] = [false,false,false,false,false];
+  kaydet(data);
+  render();
+  toast('Veriler sıfırlandı');
+}
+
+// CALENDAR
+let calY, calM;
+(function(){ const n=new Date(); calY=n.getFullYear(); calM=n.getMonth(); })();
+
+function calPrev() { calM--; if(calM<0){calM=11;calY--;} renderCalendar(); }
+function calNext() {
+  const n=new Date();
+  if(calY<n.getFullYear()||(calY===n.getFullYear()&&calM<n.getMonth())){
+    calM++; if(calM>11){calM=0;calY++;} renderCalendar();
+  }
+}
+
+function renderCalendar() {
+  const now = new Date(); now.setHours(0,0,0,0);
+  const lbl = new Date(calY,calM,1).toLocaleDateString('tr-TR',{month:'long',year:'numeric'});
+  document.getElementById('cal-lbl').textContent = lbl;
+
+  const firstDay = new Date(calY,calM,1).getDay();
+  const daysInMonth = new Date(calY,calM+1,0).getDate();
+  const offset = (firstDay+6)%7;
+
+  const dh = document.getElementById('cal-dh');
+  dh.innerHTML = ['Pt','Sa','Ça','Pe','Cu','Ct','Pz'].map(d=>`<div class="cal-dh">${d}</div>`).join('');
+
+  const grid = document.getElementById('cal-grid');
+  grid.innerHTML = '';
+  for (let i=0;i<offset;i++) grid.innerHTML += `<div class="cal-cell empty"></div>`;
+
+  let doneCnt = 0;
+  for (let d=1; d<=daysInMonth; d++) {
+    const dt = new Date(calY,calM,d); dt.setHours(0,0,0,0);
+    const key = dateKey(dt);
+    const isFuture = dt > now;
+    const isToday = key === todayKey();
+    const g = data.gunluk[key] || null;
+    const cnt = g ? g.filter(Boolean).length : 0;
+    if (cnt>0) doneCnt++;
+
+    let cls = 'cal-cell';
+    if (isFuture) cls += ' future';
+    else if (cnt===5) cls += ' full';
+    else if (cnt>0) cls += ' partial';
+    if (isToday) cls += ' is-today';
+
+    const dots = Array.from({length:5},(_,v)=>`<div class="cdot${g&&g[v]?' on':''}"></div>`).join('');
+    grid.innerHTML += `<div class="${cls}" onclick="calTap('${key}')">
+      <div class="cell-num">${d}</div>
+      <div class="cell-dots">${dots}</div>
+      ${isToday?'<div class="cell-today-mark"></div>':''}
+    </div>`;
+  }
+  document.getElementById('cal-stat').textContent = doneCnt + ' gün işaretli';
+}
+
+function calTap(key) {
+  const dt = new Date(key);
+  if (!data.gunluk[key]) data.gunluk[key] = [false,false,false,false,false];
+  const cnt = data.gunluk[key].filter(Boolean).length;
+  if (cnt<5) {
+    data.gunluk[key].forEach((_,i,arr)=>{ if(!arr[i]){arr[i]=true;data.kilinen[i]++;} });
+    toast(dt.toLocaleDateString('tr-TR',{day:'numeric',month:'short'})+' — 5 vakit işaretlendi ✓');
+  } else {
+    data.gunluk[key].forEach((_,i,arr)=>{ if(arr[i]){arr[i]=false;data.kilinen[i]=Math.max(0,data.kilinen[i]-1);} });
+    toast(dt.toLocaleDateString('tr-TR',{day:'numeric',month:'short'})+' — sıfırlandı');
+  }
+  kaydet(data);
+  render();
+  renderCalendar();
+}
+
+// LOG
+function renderLog() {
+  const keys = Object.keys(data.gunluk).filter(k=>data.gunluk[k].some(Boolean));
+  keys.sort((a,b)=>b.localeCompare(a));
+  const recent = keys.slice(0,60);
+  document.getElementById('log-sub').textContent = `Toplam ${keys.length} günlük kayıt`;
+  const ll = document.getElementById('log-list');
+  ll.innerHTML = '';
+  if (recent.length===0) {
+    ll.innerHTML = '<div style="padding:30px;text-align:center;color:var(--text3);font-size:14px">Henüz kayıt yok</div>';
+    return;
+  }
+  recent.forEach(key => {
+    const g = data.gunluk[key];
+    const cnt = g.filter(Boolean).length;
+    const dt = new Date(key);
+    const isToday = key===todayKey();
+    const bdgCls = cnt===5?'full':cnt>0?'part':'none';
+    const bdgTxt = cnt===5?'5/5':cnt+'/5';
+    const dots = g.map(v=>`<div class="ldot${v?' on':''}"></div>`).join('');
+    ll.innerHTML += `<div class="log-row">
+      <div class="log-date">
+        <div class="log-date-main">${dt.toLocaleDateString('tr-TR',{day:'2-digit',month:'long',year:'numeric'})} ${isToday?'<span class="badge today">Bugün</span>':''}</div>
+        <div class="log-date-day">${dt.toLocaleDateString('tr-TR',{weekday:'long'})}</div>
+      </div>
+      <div class="log-dots">${dots}</div>
+      <div class="log-badge ${bdgCls}">${bdgTxt}</div>
+    </div>`;
+  });
+}
+
+render();
+</script>
+</body>
+</html>
